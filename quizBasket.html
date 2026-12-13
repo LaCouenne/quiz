@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz basket</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joueur, chaleureux, comme un carnet d'entraîneur pastel
+   IDEA: une carte de match qu'on retourne question après question
+   PICTURE: illustrations vectorielles (terrain, panier, chrono, maillots) propres à chaque question
+   COLOUR and TYPE: pêche douce + sauge + orange ballon, Fredoka / Nunito
+   LAYOUT: carte centrée, image au-dessus sur mobile, à gauche sur grand écran */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbf1e8,#1b1d28);--card:light-dark(#ffffff,#262938);--soft:light-dark(#fff7f0,#2e3244);
+--ink:light-dark(#2b2e40,#f3ede6);--mute:light-dark(#6e7187,#a7a9ba);--line:light-dark(#efdccd,#3a3e52);
+--ball:#f29e5c;--ball2:#d9783a;--wood:light-dark(#f1d7b3,#5a4a3c);--wood2:light-dark(#e6c294,#6b5846);
+--sage:light-dark(#9ccbb9,#5f9c88);--sky:light-dark(#b6d3f0,#5b7fa8);--rose:light-dark(#f5b5ac,#b46d67);
+--ok:#4fae84;--okbg:light-dark(#e3f4ec,#1f3a31);--ko:#e06b74;--kobg:light-dark(#fbe6e6,#3e2429);
+--gold:#f2c66d;--board:light-dark(#2b2e40,#11131c);--chalk:light-dark(#fffaf4,#f3ede6)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background-image:radial-gradient(circle at 12% 8%,color-mix(in srgb,var(--rose) 35%,transparent) 0 180px,transparent 181px),radial-gradient(circle at 92% 90%,color-mix(in srgb,var(--sage) 35%,transparent) 0 220px,transparent 221px);background-attachment:fixed}
+h1,h2,h3,.f{font-family:Fredoka,Nunito,sans-serif;font-weight:600;letter-spacing:0}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(14px,3vw,32px) max(4vw,14px) 40px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:clamp(14px,2.5vw,26px)}
+header svg{width:44px;height:44px;flex:none}
+header h1{font-size:clamp(24px,4vw,32px);margin:0;line-height:1.05}
+header .sub{color:var(--mute);font-size:14px}
+.card{background:var(--card);border-radius:28px;box-shadow:0 10px 30px -12px color-mix(in srgb,var(--ball2) 30%,transparent),0 2px 0 var(--line);padding:clamp(18px,3vw,34px)}
+.hidden{display:none!important}
+/* start */
+.hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center}
+.hero h2{font-size:clamp(32px,5.4vw,50px);line-height:1.05;margin:0 0 14px;text-wrap:balance}
+.hero p{margin:0 0 12px;color:var(--mute);max-width:56ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 22px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;font-size:14px;font-weight:700;background:var(--soft);border:1px solid var(--line)}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.art{background:var(--soft);border-radius:24px;padding:12px;aspect-ratio:300/230;display:grid;place-items:center;overflow:hidden}
+.art svg{width:100%;height:100%;display:block}
+.btn{appearance:none;border:0;border-radius:999px;font:700 17px Nunito,sans-serif;min-height:52px;padding:12px 26px;cursor:pointer;background:var(--ball);color:#2b1a0e;box-shadow:0 4px 0 var(--ball2);transition:transform .12s,box-shadow .12s,opacity .2s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ball2)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.ghost{background:var(--soft);color:var(--ink);box-shadow:0 3px 0 var(--line);border:1px solid var(--line)}
+.btn:focus-visible,.opt:focus-visible,input:focus-visible,.zone:focus-visible{outline:3px solid var(--sky);outline-offset:3px}
+/* question */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.prog{display:flex;gap:6px;flex:1 1 220px}
+.prog i{flex:1;height:10px;border-radius:6px;background:var(--line);transition:background .3s}
+.prog i.ok{background:var(--ok)}.prog i.ko{background:var(--ko)}.prog i.cur{background:var(--ball)}
+.count{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;font-size:15px;color:var(--mute);white-space:nowrap}
+.qgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(16px,3vw,34px);align-items:start}
+.qgrid .art{position:sticky;top:16px}
+.meta{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.qtext{font-family:Fredoka,Nunito,system-ui,sans-serif;font-weight:600;font-size:clamp(21px,2.8vw,27px);line-height:1.2;margin:0 0 18px;text-wrap:balance}
+.opts{display:grid;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:54px;padding:12px 16px;border-radius:18px;border:2px solid var(--line);background:var(--soft);color:var(--ink);font:600 16px/1.35 Nunito,sans-serif;cursor:pointer;transition:border-color .15s,background .15s,transform .1s}
+.opt:hover:not(:disabled){border-color:var(--ball)}
+.opt .k{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font:700 14px Fredoka,system-ui,sans-serif}
+.opt.sel{border-color:var(--ball);background:color-mix(in srgb,var(--ball) 14%,var(--soft))}
+.opt.sel .k{background:var(--ball);color:#2b1a0e;border-color:var(--ball)}
+.opt.right{border-color:var(--ok);background:var(--okbg)}.opt.right .k{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opt.wrong{border-color:var(--ko);background:var(--kobg)}.opt.wrong .k{background:var(--ko);color:#fff;border-color:var(--ko)}
+.opt:disabled{cursor:default}
+.vf{grid-template-columns:1fr 1fr}.vf .opt{justify-content:center;font-size:18px;min-height:64px}
+.numrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.numrow input{font:700 22px Fredoka,system-ui,sans-serif;width:min(220px,100%);min-height:56px;padding:8px 16px;border-radius:18px;border:2px solid var(--line);background:var(--soft);color:var(--ink)}
+.numrow .u{color:var(--mute);font-weight:700}
+.seq{display:flex;flex-wrap:wrap;gap:8px;min-height:44px;padding:10px;border:2px dashed var(--line);border-radius:18px;margin-bottom:10px;align-items:center}
+.seq .ph{color:var(--mute);font-size:14px}
+.seq b{background:var(--ball);color:#2b1a0e;border-radius:12px;padding:6px 10px;font-size:14px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;align-items:center}
+.hint{font-size:14px;color:var(--mute)}
+.fb{margin-top:18px;border-radius:20px;padding:16px 18px;animation:pop .35s ease}
+.fb.ok{background:var(--okbg);border:2px solid var(--ok)}.fb.ko{background:var(--kobg);border:2px solid var(--ko)}
+.fb h3{margin:0 0 6px;font-size:21px;display:flex;align-items:center;gap:8px}
+.fb p{margin:0}.fb .ans{font-weight:800;margin-bottom:6px}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.zone{cursor:pointer;transition:fill .15s;outline:none}
+.zone:hover{fill:color-mix(in srgb,var(--ball) 35%,transparent)}
+/* résultat */
+.res{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:clamp(18px,3vw,40px);align-items:center}
+.ring{position:relative;aspect-ratio:1}
+.ring svg{width:100%;height:100%}
+.ring .n{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-family:Fredoka}
+.ring .n b{font-size:clamp(48px,9vw,68px);line-height:1;display:block}
+.ring .n span{color:var(--mute);font-size:15px}
+.res h2{font-size:clamp(30px,4.5vw,44px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.bars{display:grid;gap:10px;margin:16px 0 4px}
+.bar{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px;font-weight:700}
+.bar .t{height:14px;border-radius:8px;background:var(--line);overflow:hidden}
+.bar .t i{display:block;height:100%;border-radius:8px;transition:width .8s ease}
+.bar .v{text-align:right;color:var(--mute);white-space:nowrap}
+.recap{margin-top:26px;display:grid;gap:10px;padding:0;list-style:none}
+.recap li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:12px 14px;border-radius:18px;background:var(--soft);border:1px solid var(--line)}
+.recap .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font:700 16px Fredoka,system-ui,sans-serif}
+.recap .q{font-weight:700;line-height:1.3}.recap .a{font-size:14px;color:var(--mute);margin-top:2px}
+.who{display:grid;gap:6px;margin:0 0 6px;font-weight:700;color:var(--mute);font-size:15px;max-width:420px}.who input{min-height:52px;font:700 18px Fredoka,system-ui,sans-serif;padding:8px 16px;border-radius:18px;border:2px solid var(--line);background:var(--soft);color:var(--ink)}.priv{color:var(--mute);font-size:13px;margin:8px 0 18px}.sendmsg{margin:10px 0 0;font-weight:700;color:var(--mute);font-size:15px}.sendmsg:empty{display:none}
+footer{color:var(--mute);font-size:13px;text-align:center;margin-top:22px}
+@media(max-width:760px){.hero,.qgrid,.res{grid-template-columns:minmax(0,1fr)}.qgrid .art{position:static;max-width:440px;width:100%;margin:0 auto}.res .ring{max-width:220px;margin:0 auto;width:100%}}
+@media(max-width:420px){.bar{grid-template-columns:minmax(0,1fr) 3em}.bar .t{grid-column:1/-1;grid-row:2}.vf{grid-template-columns:1fr 1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" fill="#f29e5c" stroke="#a65a2a" stroke-width="2"/><path d="M3 22h38M22 3v38M8 9c6 5 6 21 0 26M36 9c-6 5-6 21 0 26" fill="none" stroke="#a65a2a" stroke-width="2"/><ellipse cx="15" cy="13" rx="5" ry="3" fill="#fff" opacity=".35"/></svg>
+    <div><h1>Quiz basket</h1><div class="sub">NBA, Europe, règles et techniques</div></div>
+  </header>
+
+  <section id="start" class="card">
+    <div class="hero">
+      <div>
+        <h2>Dix questions pour prouver que tu connais le parquet</h2>
+        <p>Chaque partie pioche 10 questions au hasard dans une réserve de 100. QCM, vrai ou faux, réponses multiples, chiffres à trouver, chronologies à remettre dans l’ordre et zones du terrain à toucher.</p>
+        <p>Après chaque réponse, tu as la correction et l’explication. Bilan complet à la fin.</p>
+        <div class="chips" id="catchips"></div>
+        <label class="who"><span>Ton pseudo (facultatif)</span><input id="pseudo" maxlength="40" autocomplete="nickname" placeholder="Ex. : Marie"></label>
+        <p class="priv">À la fin de la partie, ton pseudo, ton score et tes réponses sont enregistrés pour le suivi du quiz.</p>
+        <button class="btn" id="go">Commencer la partie</button>
+      </div>
+      <div class="art" id="heroart"></div>
+    </div>
+  </section>
+
+  <section id="quiz" class="card hidden" aria-live="polite">
+    <div class="top"><div class="prog" id="prog"></div><div class="count" id="count"></div></div>
+    <div class="qgrid">
+      <div class="art" id="qart"></div>
+      <div>
+        <div class="meta" id="meta"></div>
+        <h2 class="qtext" id="qtext"></h2>
+        <div id="answer"></div>
+        <div class="actions" id="actions"></div>
+        <div id="fb"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="card hidden">
+    <div class="res">
+      <div class="ring" id="ring"></div>
+      <div>
+        <h2 id="endtitle"></h2>
+        <p id="endmsg" style="margin:0;color:var(--mute)"></p>
+        <p class="sendmsg" id="sendmsg" role="status"></p>
+        <div class="bars" id="bars"></div>
+        <div class="actions"><button class="btn" id="again">Rejouer avec 10 nouvelles questions</button></div>
+      </div>
+    </div>
+    <h3 style="margin:28px 0 0;font-size:22px">Le détail de ta partie</h3>
+    <ul class="recap" id="recap"></ul>
+  </section>
+  <footer>Illustrations dessinées pour le quiz. Faits arrêtés à mi-2026.</footer>
+</div>
+
+<script>
+{
+const CATS={N:{l:"NBA & culture US",c:"#f29e5c"},E:{l:"Europe & FIBA",c:"#7fb3e0"},R:{l:"Règles",c:"#8cc5ae"},T:{l:"Techniques",c:"#ee9a9a"}};
+const TYPES={qcm:"Une seule réponse",vf:"Vrai ou faux",multi:"Plusieurs réponses possibles",num:"Trouve le chiffre",ordre:"Remets dans l’ordre",zone:"Touche la bonne zone"};
+
+/* ---------- 100 questions ---------- */
+const Q=[
+// NBA & culture US
+{c:"N",t:"qcm",q:"Qui a inventé le basket ?",o:["James Naismith","Abner Doubleday","Walter Camp","Albert Spalding"],a:0,e:"James Naismith, professeur d’éducation physique, a créé le jeu en décembre 1891 au YMCA de Springfield (Massachusetts) pour occuper ses élèves pendant l’hiver.",i:["peach"]},
+{c:"N",t:"qcm",q:"Dans quoi les tout premiers joueurs devaient-ils lancer le ballon ?",o:["Des paniers à pêches","Des tonneaux de bière","Des seaux à charbon","Des filets de pêche"],a:0,e:"Naismith a cloué deux paniers à pêches au balcon du gymnase. Le fond n’était pas percé : il fallait récupérer le ballon après chaque panier.",i:["peach"]},
+{c:"N",t:"num",q:"En quelle année le basket a-t-il été inventé ?",a:1891,tol:0,u:"",e:"Décembre 1891, à Springfield. Le premier match s’est joué le 21 décembre 1891.",i:["peach"]},
+{c:"N",t:"vf",q:"James Naismith, l’inventeur du basket, était américain.",a:false,e:"Faux : il était canadien, né à Almonte (Ontario). Il a inventé le jeu aux États-Unis, puis fondé le programme de basket de l’université du Kansas.",i:["peach"]},
+{c:"N",t:"qcm",q:"Combien de joueurs ont disputé le tout premier match de basket en 1891 ?",o:["18 (9 contre 9)","10 (5 contre 5)","14 (7 contre 7)","22 (11 contre 11)"],a:0,e:"Naismith avait 18 élèves : deux équipes de 9. Le match s’est terminé sur le score de 1 à 0. Le 5 contre 5 s’est imposé quelques années plus tard.",i:["score","1 – 0","Springfield, 1891"]},
+{c:"N",t:"qcm",q:"Combien de points Wilt Chamberlain a-t-il marqués en un seul match le 2 mars 1962 ?",o:["100","81","73","92"],a:0,e:"100 points contre les Knicks, à Hershey (Pennsylvanie). C’est toujours le record NBA. Le deuxième total est les 81 points de Kobe Bryant contre Toronto en 2006.",i:["score","100","Chamberlain, 1962"]},
+{c:"N",t:"qcm",q:"Qui a dépassé Kareem Abdul-Jabbar comme meilleur marqueur de l’histoire de la NBA en février 2023 ?",o:["LeBron James","Kobe Bryant","Michael Jordan","Kevin Durant"],a:0,e:"Kareem détenait le record (38 387 points) depuis 1984. LeBron James l’a battu le 7 février 2023, puis est devenu le premier à franchir les 40 000 points en mars 2024.",i:["score","38 388","7 février 2023"]},
+{c:"N",t:"num",q:"Combien de titres NBA Bill Russell a-t-il remportés comme joueur ?",a:11,tol:0,u:"titres",e:"11 titres avec les Boston Celtics entre 1957 et 1969, soit 11 bagues en 13 saisons. Le trophée de MVP des Finales porte aujourd’hui son nom.",i:["trophy"]},
+{c:"N",t:"qcm",q:"Combien de matchs une équipe NBA dispute-t-elle en saison régulière ?",o:["82","72","66","90"],a:0,e:"82 matchs depuis 1967-1968. Seules des saisons perturbées (lockouts de 1999 et 2011-12, Covid) ont été raccourcies.",i:["score","82","matchs par saison"]},
+{c:"N",t:"num",q:"Combien de franchises compte la NBA ?",a:30,tol:0,u:"franchises",e:"30 franchises depuis l’arrivée des Charlotte Bobcats en 2004, réparties en deux conférences (Est et Ouest) de 15 équipes.",i:["jersey","30","#86c2b6"]},
+{c:"N",t:"qcm",q:"Lequel de ces joueurs n’a PAS fait partie de la Dream Team de 1992 ?",o:["Isiah Thomas","Magic Johnson","Larry Bird","Charles Barkley"],a:0,e:"Isiah Thomas, double champion avec Detroit, n’a pas été retenu, une absence restée célèbre. Le seul universitaire de l’équipe était Christian Laettner.",i:["medal","1992","or"]},
+{c:"N",t:"multi",q:"Qui a participé aux 6 titres des Chicago Bulls (1991-93 et 1996-98) ?",o:["Michael Jordan","Scottie Pippen","Phil Jackson (entraîneur)","Dennis Rodman","Steve Kerr"],a:[0,1,2],e:"Jordan, Pippen et Phil Jackson sont les trois seuls présents sur les six titres. Rodman et Steve Kerr sont arrivés pour le second triplé (1996-98).",i:["trophy"]},
+{c:"N",t:"qcm",q:"Quel joueur était surnommé « The Black Mamba » ?",o:["Kobe Bryant","Shaquille O’Neal","Allen Iverson","Dwyane Wade"],a:0,e:"Kobe Bryant s’était donné ce surnom. Il a passé ses 20 saisons aux Lakers (5 titres) avec les numéros 8 puis 24, tous deux retirés.",i:["jersey","24","#b9a5e0"]},
+{c:"N",t:"ordre",q:"Remets ces événements dans l’ordre chronologique.",o:["Invention du basket par Naismith","Création de la BAA, ancêtre de la NBA","La Dream Team à Barcelone","LeBron James passe les 40 000 points"],e:"1891 : invention. 1946 : création de la BAA. 1992 : Dream Team aux JO de Barcelone. 2024 : LeBron premier joueur à 40 000 points.",i:["score","1891 → 2024","chronologie"]},
+{c:"N",t:"qcm",q:"Comment s’appelle le trophée remis à l’équipe championne NBA ?",o:["Trophée Larry O’Brien","Trophée James Naismith","Trophée Bill Russell","Trophée Maurice Podoloff"],a:0,e:"Le trophée Larry O’Brien, du nom d’un ancien commissaire. Le trophée Bill Russell récompense le MVP des Finales.",i:["trophy"]},
+{c:"N",t:"vf",q:"Les Finales NBA se jouent au meilleur des 7 matchs.",a:true,e:"Vrai : la première équipe à 4 victoires est sacrée. Depuis 2014, le format est 2-2-1-1-1 avec l’avantage du terrain pour la meilleure équipe de saison régulière.",i:["trophy"]},
+{c:"N",t:"qcm",q:"Qui a été le premier joueur à tourner en triple-double de moyenne sur une saison (1961-62) ?",o:["Oscar Robertson","Russell Westbrook","Magic Johnson","Wilt Chamberlain"],a:0,e:"Oscar Robertson : 30,8 points, 12,5 rebonds et 11,4 passes. Russell Westbrook a réédité l’exploit à plusieurs reprises à partir de 2016-17.",i:["score","30,8 · 12,5 · 11,4","Big O, 1961-62"]},
+{c:"N",t:"qcm",q:"Quelle franchise a choisi Victor Wembanyama en 1re position de la draft 2023 ?",o:["San Antonio Spurs","Charlotte Hornets","Detroit Pistons","Houston Rockets"],a:0,e:"Les Spurs. Wembanyama a ensuite été élu rookie de l’année 2024 à l’unanimité.",i:["jersey","1","#b8bfc8"]},
+{c:"N",t:"qcm",q:"Quel Français a été élu MVP des Finales NBA en 2007 ?",o:["Tony Parker","Boris Diaw","Joakim Noah","Rudy Gobert"],a:0,e:"Tony Parker, lors du balayage 4-0 des Spurs face aux Cavaliers. Il a remporté 4 titres (2003, 2005, 2007, 2014).",i:["jersey","9","#b8bfc8"]},
+{c:"N",t:"num",q:"Combien de fois Rudy Gobert a-t-il été élu meilleur défenseur de la NBA ?",a:4,tol:0,u:"fois",e:"Quatre fois (2018, 2019, 2021, 2024), ce qui l’égale au record de Dikembe Mutombo et Ben Wallace.",i:["jersey","27","#86c2b6"]},
+{c:"N",t:"qcm",q:"Quelle équipe incarnait le « Showtime » des années 1980 ?",o:["Los Angeles Lakers","Boston Celtics","Detroit Pistons","Philadelphia 76ers"],a:0,e:"Les Lakers de Magic Johnson, Kareem Abdul-Jabbar et Pat Riley : contre-attaques éclair et spectacle, 5 titres dans la décennie.",i:["tactic","fast"]},
+{c:"N",t:"qcm",q:"Quelle équipe était surnommée les « Bad Boys » à la fin des années 1980 ?",o:["Detroit Pistons","New York Knicks","Chicago Bulls","Boston Celtics"],a:0,e:"Les Pistons d’Isiah Thomas, Bill Laimbeer et Dennis Rodman, réputés pour leur défense très physique. Titres en 1989 et 1990.",i:["whistle"]},
+{c:"N",t:"qcm",q:"Qui détient le record de tirs à 3 points réussis en carrière NBA ?",o:["Stephen Curry","Ray Allen","Reggie Miller","James Harden"],a:0,e:"Stephen Curry a dépassé Ray Allen en décembre 2021, puis est devenu le premier à 4 000 paniers à 3 points fin 2024.",i:["court","three"]},
+{c:"N",t:"qcm",q:"Quel bilan record les Golden State Warriors ont-ils signé en 2015-16 ?",o:["73 victoires, 9 défaites","72 victoires, 10 défaites","70 victoires, 12 défaites","75 victoires, 7 défaites"],a:0,e:"73-9, un de mieux que les Bulls de 1995-96 (72-10). Mais les Warriors ont perdu la finale face aux Cavaliers de LeBron, après avoir mené 3-1.",i:["score","73 – 9","Warriors 2015-16"]},
+{c:"N",t:"vf",q:"La WNBA, ligue professionnelle féminine nord-américaine, a été créée dans les années 1990.",a:true,e:"Vrai : fondée en 1996, première saison en 1997.",i:["ball"]},
+
+// Europe & FIBA
+{c:"E",t:"qcm",q:"Dans quel pays se trouve le siège de la FIBA ?",o:["Suisse","France","Allemagne","Belgique"],a:0,e:"La FIBA a été fondée en 1932 à Genève. Son siège est à Mies, près du lac Léman, depuis 2013.",i:["ball"]},
+{c:"E",t:"qcm",q:"À quels Jeux olympiques le basket masculin a-t-il fait son entrée officielle ?",o:["Berlin 1936","Paris 1924","Londres 1948","Saint-Louis 1904"],a:0,e:"Berlin 1936, en extérieur sur des courts en terre battue. La finale USA-Canada (19-8) s’est jouée sous la pluie, Naismith était dans les tribunes.",i:["medal","1936","or"]},
+{c:"E",t:"qcm",q:"Quel club a remporté le plus d’Euroligues ?",o:["Real Madrid","CSKA Moscou","Panathinaikos","Maccabi Tel-Aviv"],a:0,e:"Le Real Madrid est le club le plus titré de la compétition, devant le CSKA Moscou et le Panathinaikos.",i:["trophy"]},
+{c:"E",t:"qcm",q:"Quel club a été le premier français à remporter la grande coupe d’Europe (l’actuelle Euroligue) ?",o:["Limoges CSP","ASVEL","Pau-Orthez","AS Monaco"],a:0,e:"Limoges, en 1993 à Athènes, face au Benetton Trévise (59-55), avec Božidar Maljković sur le banc. C’est toujours le seul titre français dans cette compétition.",i:["trophy"]},
+{c:"E",t:"qcm",q:"En quelle année l’équipe de France masculine a-t-elle été championne d’Europe ?",o:["2013","2011","2015","2022"],a:0,e:"En 2013 en Slovénie, avec une finale gagnée contre la Lituanie (80-66). Tony Parker a été élu MVP du tournoi.",i:["medal","2013","or"]},
+{c:"E",t:"multi",q:"Quelles années l’équipe de France masculine a-t-elle décroché l’argent olympique ?",o:["1948","2000","2012","2020 (Tokyo)","2024"],a:[0,1,3,4],e:"Londres 1948, Sydney 2000, Tokyo 2020 (joué en 2021) et Paris 2024. À chaque fois, la France a perdu la finale contre les États-Unis. En 2012, elle s’était arrêtée en quart.",i:["medal","ARGENT","argent"]},
+{c:"E",t:"qcm",q:"Comment s’appelle la première division masculine française ?",o:["Betclic Élite","Pro A","Nationale 1","Ligue A"],a:0,e:"Betclic Élite, son nom depuis 2021. Elle s’appelait auparavant Pro A (LNB).",i:["ball"]},
+{c:"E",t:"qcm",q:"De quelle nationalité est Dirk Nowitzki ?",o:["Allemande","Autrichienne","Néerlandaise","Suisse"],a:0,e:"Allemand. MVP de la saison 2007, il a offert le titre 2011 à Dallas en étant MVP des Finales, avec son célèbre fadeaway sur une jambe.",i:["jersey","41","#7fb3e0"]},
+{c:"E",t:"qcm",q:"Avec quelle équipe Nikola Jokić a-t-il remporté le titre NBA 2023 ?",o:["Denver Nuggets","Utah Jazz","Phoenix Suns","Minnesota Timberwolves"],a:0,e:"Denver. Le Serbe, choisi seulement en 41e position de la draft 2014, a aussi été MVP en 2021, 2022 et 2024.",i:["jersey","15","#f2c66d"]},
+{c:"E",t:"qcm",q:"Pour quelle sélection nationale joue Giannis Antetokounmpo ?",o:["La Grèce","Le Nigeria","L’Italie","La Turquie"],a:0,e:"La Grèce, où il est né. Il a mené Milwaukee au titre 2021 avec 50 points lors du match 6.",i:["jersey","34","#8cc5ae"]},
+{c:"E",t:"qcm",q:"Quel pivot lituanien de 2,21 m a été champion olympique en 1988 avec l’URSS ?",o:["Arvydas Sabonis","Šarūnas Marčiulionis","Žydrūnas Ilgauskas","Jonas Valančiūnas"],a:0,e:"Arvydas Sabonis, l’un des meilleurs passeurs de l’histoire à son poste. Il n’est arrivé en NBA (Portland) qu’en 1995, à 31 ans.",i:["medal","1988","or"]},
+{c:"E",t:"qcm",q:"En finale olympique 1972 à Munich, qui a battu les États-Unis d’un point dans des circonstances très contestées ?",o:["L’URSS","La Yougoslavie","Cuba","L’Italie"],a:0,e:"L’URSS, 51-50, après que les trois dernières secondes ont été rejouées. Les Américains ont refusé leurs médailles d’argent.",i:["score","51 – 50","Munich, 1972"]},
+{c:"E",t:"qcm",q:"Quel arrière croate surnommé « le Mozart du basket » a brillé aux Nets avant sa mort en 1993 ?",o:["Dražen Petrović","Toni Kukoč","Dino Rađa","Vlade Divac"],a:0,e:"Dražen Petrović, décédé dans un accident de la route en Allemagne en juin 1993. Les Nets ont retiré son numéro 3.",i:["jersey","3","#7fb3e0"]},
+{c:"E",t:"qcm",q:"Combien de titres NBA Pau Gasol a-t-il remportés avec les Lakers ?",o:["2","1","3","0"],a:0,e:"Deux, en 2009 et 2010, aux côtés de Kobe Bryant. L’Espagnol avait été rookie de l’année 2002 avec Memphis.",i:["trophy"]},
+{c:"E",t:"qcm",q:"Quel pays a remporté la Coupe du monde FIBA 2023 ?",o:["Allemagne","Serbie","États-Unis","Canada"],a:0,e:"L’Allemagne, victorieuse de la Serbie en finale à Manille (83-77). Dennis Schröder a été élu MVP.",i:["trophy"]},
+{c:"E",t:"qcm",q:"Quelle sélection a battu Team USA en demi-finale olympique 2004, avant d’être sacrée ?",o:["Argentine","Italie","Lituanie","Espagne"],a:0,e:"L’Argentine de Manu Ginóbili, qui a ensuite battu l’Italie en finale à Athènes.",i:["medal","2004","or"]},
+{c:"E",t:"qcm",q:"Tony Parker préside quel club français ?",o:["LDLC ASVEL","Paris Basketball","AS Monaco","JL Bourg"],a:0,e:"L’ASVEL (Lyon-Villeurbanne), dont il est président et actionnaire majoritaire depuis 2014, côté masculin comme féminin.",i:["jersey","9","#f5b5ac"]},
+{c:"E",t:"qcm",q:"Quelle équipe la France a-t-elle éliminée en quart de finale de la Coupe du monde 2019 ?",o:["Les États-Unis","L’Espagne","L’Argentine","La Serbie"],a:0,e:"Les États-Unis, 89-79. La France a fini 3e du tournoi, remporté par l’Espagne.",i:["score","89 – 79","Mondial 2019"]},
+{c:"E",t:"qcm",q:"Pour quelle sélection Luka Dončić a-t-il remporté l’EuroBasket 2017 ?",o:["Slovénie","Serbie","Croatie","Monténégro"],a:0,e:"La Slovénie, avec Goran Dragić élu MVP. Dončić avait alors 18 ans.",i:["jersey","77","#7fb3e0"]},
+{c:"E",t:"vf",q:"Avant la NBA, Victor Wembanyama a joué en Betclic Élite sous le maillot des Metropolitans 92.",a:true,e:"Vrai : saison 2022-23 à Boulogne-Levallois, terminée avec le titre de MVP du championnat. Il était passé auparavant par Nanterre et l’ASVEL.",i:["jersey","1","#7fb3e0"]},
+{c:"E",t:"qcm",q:"En quelle année l’équipe de France féminine a-t-elle été championne d’Europe pour la première fois ?",o:["2001","1993","2009","2013"],a:0,e:"En 2001, à domicile, au Mans. Les Bleues ont remporté un second titre en 2009 à Riga.",i:["medal","2001","or"]},
+{c:"E",t:"qcm",q:"Quelle nation a remporté le plus d’EuroBasket masculins ?",o:["L’URSS","La Yougoslavie","L’Espagne","La Lituanie"],a:0,e:"L’URSS, avec 14 titres, devant la Yougoslavie.",i:["trophy"]},
+{c:"E",t:"vf",q:"Le premier match officiel de NBA disputé à Paris, en janvier 2020, opposait Milwaukee à Charlotte.",a:true,e:"Vrai : Bucks contre Hornets le 24 janvier 2020 à l’Accor Arena, victoire de Milwaukee 116-103.",i:["score","116 – 103","Paris, 2020"]},
+
+// Règles
+{c:"R",t:"qcm",q:"À quelle hauteur se trouve le cercle du panier ?",o:["3,05 m","3,00 m","2,95 m","3,10 m"],a:0,e:"3,05 m, soit 10 pieds, la hauteur fixée par Naismith au balcon du gymnase de Springfield. Elle n’a jamais changé.",i:["hoop"]},
+{c:"R",t:"qcm",q:"Combien de temps dure un match selon les règles FIBA ?",o:["4 × 10 minutes","4 × 12 minutes","2 × 20 minutes","4 × 15 minutes"],a:0,e:"4 quarts-temps de 10 minutes en FIBA. La NBA joue 4 × 12 minutes, et le basket universitaire américain masculin 2 × 20 minutes.",i:["clock","10:00","quart-temps"]},
+{c:"R",t:"qcm",q:"Combien de temps dure une prolongation ?",o:["5 minutes","3 minutes","10 minutes","Jusqu’au premier panier"],a:0,e:"5 minutes, en FIBA comme en NBA, et autant de prolongations que nécessaire jusqu’à ce qu’une équipe mène.",i:["clock","5:00","prolongation"]},
+{c:"R",t:"num",q:"De combien de secondes une équipe dispose-t-elle pour tirer ?",a:24,tol:0,u:"secondes",e:"24 secondes, en FIBA comme en NBA. La règle a été introduite en NBA en 1954 pour accélérer le jeu.",i:["clock","24","possession"]},
+{c:"R",t:"qcm",q:"Après un rebond offensif, le ballon ayant touché le cercle, à combien est remise l’horloge des tirs ?",o:["14 secondes","24 secondes","10 secondes","Elle continue de tourner"],a:0,e:"14 secondes, en FIBA depuis 2014 et en NBA depuis 2018.",i:["clock","14","rebond offensif"]},
+{c:"R",t:"qcm",q:"Combien de temps a-t-on pour faire passer le ballon de la zone arrière à la zone avant ?",o:["8 secondes","10 secondes","5 secondes","12 secondes"],a:0,e:"8 secondes. La NBA est passée de 10 à 8 secondes en 2001, s’alignant sur la FIBA.",i:["clock","8","zone arrière"]},
+{c:"R",t:"zone",q:"Touche la raquette (zone restrictive).",a:["key"],e:"La raquette est le rectangle sous le panier, de 4,90 m de large en FIBA. Un attaquant ne peut pas y rester plus de 3 secondes.",i:["court"]},
+{c:"R",t:"zone",q:"Touche une zone d’où un panier rapporte 3 points.",a:["three","corner"],e:"Tout tir pris derrière la ligne à 3 points (6,75 m en FIBA) vaut 3 points, y compris depuis le corner.",i:["court"]},
+{c:"R",t:"zone",q:"Touche le demi-cercle de non-charge.",a:["nocharge"],e:"C’est le petit demi-cercle de 1,25 m de rayon sous le panier. Un défenseur placé dedans ne peut pas obtenir de passage en force.",i:["court"]},
+{c:"R",t:"zone",q:"Touche la ligne où se placent les tireurs de lancers francs.",a:["ft"],e:"La ligne des lancers francs, en haut de la raquette, à 4,60 m du plan du panneau.",i:["court"]},
+{c:"R",t:"zone",q:"Touche l’endroit où se fait l’entre-deux de début de match.",a:["center"],e:"Dans le cercle central, au milieu du terrain. En FIBA, c’est le seul entre-deux du match : la suite se joue avec la flèche de possession alternée.",i:["court"]},
+{c:"R",t:"zone",q:"Touche le corner, l’endroit où le tir à 3 points est le plus court.",a:["corner"],e:"Dans les corners, la ligne n’est qu’à 6,60 m du panier en FIBA (6,70 m en NBA), contre 6,75 m (7,24 m en NBA) au sommet de l’arc.",i:["court"]},
+{c:"R",t:"qcm",q:"À combien de fautes personnelles un joueur est-il exclu en FIBA ?",o:["5","6","4","7"],a:0,e:"5 fautes en FIBA. En NBA, où les matchs durent 48 minutes, il en faut 6.",i:["whistle"]},
+{c:"R",t:"vf",q:"En NBA, un joueur est exclu à sa 5e faute personnelle.",a:false,e:"Faux : en NBA, c’est à la 6e. La limite de 5 fautes, c’est la FIBA.",i:["whistle"]},
+{c:"R",t:"qcm",q:"À quelle distance du panier se trouve la ligne à 3 points FIBA (hors corners) ?",o:["6,75 m","6,25 m","7,24 m","6,60 m"],a:0,e:"6,75 m depuis 2010. Elle était à 6,25 m auparavant. 7,24 m est la distance NBA, 6,60 m celle des corners FIBA.",i:["court","three"]},
+{c:"R",t:"qcm",q:"Un joueur subit une faute pendant un tir à 3 points et rate son tir. Combien de lancers francs obtient-il ?",o:["3","2","1","Aucun, remise en jeu"],a:0,e:"3 lancers francs. S’il marque malgré la faute, le panier compte et il obtient 1 lancer franc supplémentaire.",i:["whistle"]},
+{c:"R",t:"qcm",q:"En FIBA, à partir de quelle faute d’équipe dans un quart-temps chaque faute défensive donne-t-elle 2 lancers francs ?",o:["La 5e","La 4e","La 3e","La 7e"],a:0,e:"Dès la 5e faute d’équipe du quart-temps, l’équipe est « dans la pénalité » : chaque faute défensive entraîne 2 lancers francs.",i:["whistle"]},
+{c:"R",t:"qcm",q:"Comment s’appelle la violation qui consiste à faire trop de pas avec le ballon sans dribbler ?",o:["Le marcher","La reprise de dribble","Le retour en zone","Le cylindre"],a:0,e:"Le marcher. La reprise de dribble, c’est dribbler, tenir le ballon puis redribbler.",i:["steps","travel"]},
+{c:"R",t:"qcm",q:"Toucher le ballon en phase descendante au-dessus du cercle sur un tir, c’est :",o:["Un contre illégal (interférence)","Un contre parfaitement valable","Une faute technique","Un retour en zone"],a:0,e:"C’est une interférence (goaltending) : si c’est un défenseur, le panier est accordé à l’attaque.",i:["hoop"]},
+{c:"R",t:"qcm",q:"Un défenseur en position légale et immobile est percuté par l’attaquant. L’arbitre siffle :",o:["Un passage en force","Une obstruction","Une faute antisportive","Rien du tout"],a:0,e:"Passage en force : faute offensive. Si le défenseur était encore en mouvement ou dans le demi-cercle de non-charge, ce serait une obstruction (faute défensive).",i:["whistle"]},
+{c:"R",t:"vf",q:"Une fois en zone avant, l’équipe qui attaque peut librement ramener le ballon dans sa zone arrière.",a:false,e:"Faux : c’est un retour en zone, sanctionné par une perte de balle.",i:["tactic","man"]},
+{c:"R",t:"qcm",q:"En FIBA, comment est attribué le ballon lors d’un ballon tenu, après l’entre-deux initial ?",o:["Par la flèche de possession alternée","Par un nouvel entre-deux","À l’équipe qui défend","À l’équipe qui mène"],a:0,e:"Par la flèche de possession alternée, à la table de marque. La NBA, elle, refait un entre-deux.",i:["whistle"]},
+{c:"R",t:"qcm",q:"Quel est le diamètre intérieur d’un cercle de basket ?",o:["45 cm","40 cm","50 cm","38 cm"],a:0,e:"45 cm, soit presque le double du diamètre d’un ballon taille 7 (environ 24 cm).",i:["hoop"]},
+{c:"R",t:"multi",q:"Lesquelles de ces situations sont des violations (et non des fautes) ?",o:["Marcher","Reprise de dribble","3 secondes dans la raquette","Passage en force","Faute antisportive"],a:[0,1,2],e:"Une violation sanctionne une infraction sans contact (perte de balle). Le passage en force et la faute antisportive sont des fautes, liées à un contact.",i:["whistle"]},
+{c:"R",t:"vf",q:"Depuis 2017, la FIBA autorise un « pas zéro » au moment où le joueur récupère le ballon en mouvement, avant ses deux pas.",a:true,e:"Vrai : le pas sur lequel le joueur contrôle le ballon en courant ne compte pas. Il peut ensuite faire deux pas, comme en NBA.",i:["steps","layup"]},
+{c:"R",t:"num",q:"Combien de temps-morts une équipe a-t-elle en seconde mi-temps selon les règles FIBA ?",a:3,tol:0,u:"temps-morts",e:"3 en seconde mi-temps (dont 2 maximum dans les deux dernières minutes), 2 en première mi-temps, 1 par prolongation.",i:["clock","1:00","temps-mort"]},
+{c:"R",t:"vf",q:"Un « and-one », c’est un panier marqué malgré une faute, suivi d’un lancer franc.",a:true,e:"Vrai : le panier compte et le joueur obtient un lancer franc bonus. Sur un tir à 3 points, cela peut faire un « 4 points ».",i:["whistle"]},
+
+// Techniques
+{c:"T",t:"qcm",q:"Que désigne le « pick and roll » ?",o:["Un écran suivi d’une course du poseur d’écran vers le panier","Une défense de zone en 2-3","Un dribble entre les jambes","Une passe lobée au-dessus du cercle"],a:0,e:"Un coéquipier pose un écran au porteur du ballon, puis « roule » vers le panier pour recevoir la passe. C’est l’action la plus utilisée du basket moderne.",i:["tactic","pick"]},
+{c:"T",t:"qcm",q:"Qu’est-ce qu’un alley-oop ?",o:["Une passe en l’air reprise et mise au panier avant de retomber","Un tir en cloche par-dessus un grand","Un dunk en solitaire en contre-attaque","Une passe à terre dans la raquette"],a:0,e:"Le passeur lance le ballon près du cercle, le receveur le capte en l’air et le smashe ou le dépose sans toucher le sol.",i:["hoop"]},
+{c:"T",t:"qcm",q:"En quoi consiste l’« euro step » ?",o:["Deux pas latéraux en changeant de direction avant de tirer","Un tir à 3 points en reculant","Un dribble dans le dos","Un écran posé loin du ballon"],a:0,e:"Le joueur fait un premier pas dans une direction, puis un second dans une autre, pour éviter le défenseur avant de finir au panier.",i:["steps","euro"]},
+{c:"T",t:"qcm",q:"Le « bras roulé » (skyhook) est le geste signature de :",o:["Kareem Abdul-Jabbar","Shaquille O’Neal","Tim Duncan","Hakeem Olajuwon"],a:0,e:"Kareem Abdul-Jabbar : tir à une main, bras tendu au-dessus de la tête, quasiment impossible à contrer.",i:["hoop"]},
+{c:"T",t:"qcm",q:"Quel pivot est célèbre pour son jeu de jambes appelé « Dream Shake » ?",o:["Hakeem Olajuwon","Patrick Ewing","David Robinson","Shaquille O’Neal"],a:0,e:"Hakeem « The Dream » Olajuwon, double champion avec Houston (1994, 1995), enchaînait feintes et pivots dos au panier.",i:["steps","spin"]},
+{c:"T",t:"qcm",q:"Quel joueur a rendu célèbre le crossover, notamment sur Michael Jordan en 1997 ?",o:["Allen Iverson","Tim Hardaway","Kyrie Irving","Steve Nash"],a:0,e:"Allen Iverson, alors rookie. Le crossover consiste à faire passer le ballon d’une main à l’autre devant soi pour déséquilibrer le défenseur.",i:["steps","cross"]},
+{c:"T",t:"qcm",q:"Que veut dire « boxer » au rebond ?",o:["Se placer entre son adversaire et le panier, dos à lui","Sauter le plus haut possible sans regarder","Taper le ballon vers un coéquipier","Contester le tir les bras levés"],a:0,e:"On prend contact dos à l’adversaire pour l’empêcher d’aller au rebond, puis on va chercher le ballon.",i:["tactic","box"]},
+{c:"T",t:"qcm",q:"Dans une défense de zone « 2-3 », comment sont placés les défenseurs ?",o:["2 en haut de la raquette, 3 en bas","2 sur les ailes, 3 au centre","2 en zone arrière, 3 en zone avant","2 sur le porteur, 3 en soutien"],a:0,e:"Deux défenseurs en haut, trois près du panier. Chacun défend une zone et non un joueur.",i:["tactic","zone"]},
+{c:"T",t:"qcm",q:"La « triple menace » est une position qui permet de :",o:["Tirer, passer ou dribbler","Défendre sur trois joueurs","Marquer trois paniers d’affilée","Prendre trois rebonds"],a:0,e:"Ballon tenu à la hanche, genoux fléchis, face au panier : le défenseur ne sait pas si le joueur va tirer, passer ou partir en dribble.",i:["ball"]},
+{c:"T",t:"qcm",q:"À quel entraîneur l’attaque en triangle est-elle associée ?",o:["Phil Jackson","Gregg Popovich","Pat Riley","Red Auerbach"],a:0,e:"Conçue par Tex Winter, son assistant, elle a porté les 11 titres de Phil Jackson avec les Bulls puis les Lakers.",i:["tactic","triangle"]},
+{c:"T",t:"qcm",q:"Qu’est-ce qu’une coupe « backdoor » ?",o:["Un appel dans le dos du défenseur vers le panier","Une sortie d’écran vers la ligne à 3 points","Une passe dans le dos","Un repli défensif rapide"],a:0,e:"Quand le défenseur anticipe trop la ligne de passe, l’attaquant coupe dans son dos vers le cercle pour recevoir.",i:["tactic","back"]},
+{c:"T",t:"qcm",q:"Comment appelle-t-on le tir en cloche pris en pleine course pour passer au-dessus des grands ?",o:["Le floater","Le fadeaway","Le hook","Le step-back"],a:0,e:"Le floater (« teardrop » ou bombinette). Tony Parker en avait fait une arme redoutable.",i:["hoop"]},
+{c:"T",t:"qcm",q:"Face à un défenseur grand aux bras levés, quelle passe est souvent la plus sûre ?",o:["La passe à terre","La passe lobée","La passe à deux mains poitrine","La passe dans le dos"],a:0,e:"La passe à terre (à rebond) passe sous les bras du défenseur, qui devrait se baisser pour l’intercepter.",i:["ball"]},
+{c:"T",t:"qcm",q:"Dans la méthode de tir « BEEF », à quoi correspond le E de « Elbow » ?",o:["Garder le coude aligné sous le ballon","Fixer le cercle des yeux","Plier les genoux","Garder la main en col de cygne"],a:0,e:"BEEF : Balance (équilibre), Eyes (regard sur le cercle), Elbow (coude sous le ballon), Follow-through (accompagnement, poignet cassé).",i:["hoop"]},
+{c:"T",t:"qcm",q:"Lors d’un pivot, que doit faire le pied de pivot ?",o:["Rester au contact du sol, en tournant sur place","Se lever avant de dribbler","Glisser vers le panier","Changer à chaque rotation"],a:0,e:"Il peut tourner sur lui-même mais ne doit ni glisser ni se lever avant le départ du dribble, sinon c’est un marcher.",i:["steps","spin"]},
+{c:"T",t:"qcm",q:"Qu’est-ce qu’une « press tout-terrain » ?",o:["Une défense qui harcèle le porteur dès la remise en jeu, sur tout le terrain","Une défense en zone dans la raquette","Une attaque placée très lente","Un exercice de musculation"],a:0,e:"La défense monte dès la remise en jeu pour forcer pertes de balle et violations des 8 secondes.",i:["tactic","press"]},
+{c:"T",t:"qcm",q:"Quel est l’objectif principal d’une contre-attaque ?",o:["Attaquer avant que la défense soit en place","Faire tourner l’horloge","Provoquer des fautes techniques","Changer de défenseur"],a:0,e:"Courir vite après une récupération pour créer un surnombre et marquer un panier facile.",i:["tactic","fast"]},
+{c:"T",t:"ordre",q:"Remets dans l’ordre un double-pas classique d’un droitier, côté droit.",o:["Dernier dribble","Pas du pied droit en saisissant le ballon","Pas du pied gauche, impulsion","Lâcher du ballon main droite, au plus haut"],e:"Dernier dribble, réception sur le pied droit, impulsion sur le pied gauche, et lâcher main droite en montant le genou droit.",i:["steps","layup"]},
+{c:"T",t:"qcm",q:"À quoi sert un dribble « hesitation » ?",o:["Faire croire qu’on ralentit pour mieux accélérer","Protéger le ballon dos au panier","Faire une passe sans regarder","Gagner du temps en fin de match"],a:0,e:"Le porteur marque un temps d’arrêt, le défenseur se relève, puis le porteur accélère dans la foulée.",i:["steps","cross"]},
+{c:"T",t:"qcm",q:"Quel poste correspond au numéro 5 dans la numérotation classique ?",o:["Pivot","Meneur","Ailier","Arrière"],a:0,e:"1 meneur, 2 arrière, 3 ailier, 4 ailier fort, 5 pivot.",i:["jersey","5","#ee9a9a"]},
+{c:"T",t:"multi",q:"Lesquels de ces postes existent au basket ?",o:["Meneur","Ailier fort","Pivot","Libéro","Demi d’ouverture"],a:[0,1,2],e:"Meneur, ailier fort et pivot sont des postes de basket. Le libéro vient du volley, le demi d’ouverture du rugby.",i:["jersey","4","#8cc5ae"]},
+{c:"T",t:"qcm",q:"Qu’est-ce qu’un « spin move » ?",o:["Une rotation sur soi-même pour contourner le défenseur","Un tir avec effet rétro","Une passe tournante dans le dos","Une rotation défensive en zone"],a:0,e:"Le porteur pivote à 360° en protégeant le ballon avec son corps pour passer le défenseur.",i:["steps","spin"]},
+{c:"T",t:"qcm",q:"En défense individuelle, chaque défenseur :",o:["Défend un attaquant attitré","Défend une zone du terrain","Reste dans la raquette","Défend uniquement le porteur"],a:0,e:"Chacun suit son vis-à-vis. C’est l’opposé de la défense de zone.",i:["tactic","man"]},
+{c:"T",t:"qcm",q:"Quel joueur a fait du « step-back » sa signature dans les années 2010 ?",o:["James Harden","Chris Paul","Damian Lillard","Kawhi Leonard"],a:0,e:"James Harden : un pas en arrière brusque pour créer de l’espace avant de tirer, souvent à 3 points.",i:["steps","step"]},
+{c:"T",t:"qcm",q:"Au moment du contact, qui doit être immobile pour qu’un écran soit légal ?",o:["Le poseur d’écran","Le porteur du ballon","Le défenseur","Personne"],a:0,e:"Le poseur d’écran doit être immobile et dans son cylindre. S’il bouge, c’est un écran illégal, sifflé en faute offensive.",i:["tactic","pick"]}
+];
+
+/* ---------- utilitaires ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fr=s=>esc(s).replace(/ ([?!;])/g," $1").replace(/ :/g," :").replace(/« /g,"« ").replace(/ »/g," »");
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const ICON_OK='<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#4fae84"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const ICON_KO='<svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#e06b74"/><path d="M8 8l8 8M16 8l-8 8" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>';
+
+/* ---------- illustrations ---------- */
+const ballG=(x,y,r)=>`<g><ellipse cx="${x}" cy="${y+r+6}" rx="${r*.8}" ry="${r*.18}" fill="#000" opacity=".1"/><circle cx="${x}" cy="${y}" r="${r}" fill="#f29e5c" stroke="#a65a2a" stroke-width="${r/12}"/><path d="M${x-r} ${y}h${2*r}M${x} ${y-r}v${2*r}M${x-r*.68} ${y-r*.73}c${r*.4} ${r*.4} ${r*.4} ${r*1.06} 0 ${r*1.46}M${x+r*.68} ${y-r*.73}c${-r*.4} ${r*.4} ${-r*.4} ${r*1.06} 0 ${r*1.46}" fill="none" stroke="#a65a2a" stroke-width="${r/12}"/><ellipse cx="${x-r*.35}" cy="${y-r*.45}" rx="${r*.28}" ry="${r*.16}" fill="#fff" opacity=".4" transform="rotate(-30 ${x-r*.35} ${y-r*.45})"/></g>`;
+const sparks=(pts)=>pts.map(([x,y,s])=>`<path d="M${x} ${y-s}Q${x} ${y} ${x+s} ${y}Q${x} ${y} ${x} ${y+s}Q${x} ${y} ${x-s} ${y}Q${x} ${y} ${x} ${y-s}Z" fill="var(--gold)"/>`).join("");
+const floor=`<rect x="0" y="170" width="300" height="60" fill="var(--wood)"/>${[0,1,2,3,4,5].map(i=>`<line x1="${i*55+20}" y1="170" x2="${i*55}" y2="230" stroke="var(--wood2)" stroke-width="2"/>`).join("")}`;
+const W=(inner)=>`<svg viewBox="0 0 300 230" role="img" aria-hidden="true">${inner}</svg>`;
+
+const ART={
+ ball:()=>W(`<circle cx="150" cy="105" r="88" fill="var(--sage)" opacity=".35"/>${floor}${ballG(150,110,62)}${sparks([[60,50,9],[245,70,7],[230,150,5]])}`),
+ hoop:()=>W(`<circle cx="230" cy="50" r="36" fill="var(--rose)" opacity=".45"/>${floor}<rect x="196" y="40" width="10" height="135" rx="3" fill="#9aa3b5"/><rect x="88" y="34" width="124" height="80" rx="6" fill="var(--card)" stroke="#9aa3b5" stroke-width="4"/><rect x="128" y="62" width="44" height="34" fill="none" stroke="var(--ko)" stroke-width="3"/><path d="M118 110l14 46h36l14-46" fill="none" stroke="var(--chalk)" stroke-width="2" opacity=".9"/><path d="M122 112l18 44M138 112l8 44M162 112l-8 44M178 112l-18 44M126 126h48M131 142h38" stroke="#c9ccd6" stroke-width="1.6" fill="none"/><ellipse cx="150" cy="110" rx="34" ry="7" fill="none" stroke="#e8743b" stroke-width="5"/><path d="M40 160Q70 30 132 72" fill="none" stroke="var(--mute)" stroke-width="2.5" stroke-dasharray="3 8" stroke-linecap="round"/>${ballG(132,76,15)}`),
+ clock:(t,l)=>W(`<circle cx="70" cy="60" r="40" fill="var(--sky)" opacity=".45"/>${floor}<rect x="140" y="148" width="20" height="24" fill="#9aa3b5"/><rect x="62" y="28" width="176" height="124" rx="22" fill="var(--board)"/><rect x="76" y="42" width="148" height="80" rx="12" fill="#1a1c26"/><text x="150" y="${t.length>3?101:107}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${t.length>3?50:64}" fill="#ffb36b">${esc(t)}</text><text x="150" y="141" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="13" fill="#c9ccd6">${esc(l||"")}</text>${ballG(258,150,16)}`),
+ whistle:()=>W(`<circle cx="150" cy="110" r="92" fill="var(--soft)"/><clipPath id="cw"><circle cx="150" cy="110" r="92"/></clipPath><g clip-path="url(#cw)" opacity=".55">${Array.from({length:12},(_,i)=>`<rect x="${58+i*16}" y="0" width="8" height="230" fill="var(--ink)" opacity=".18"/>`).join("")}</g><path d="M150 40C110 60 100 90 112 118" fill="none" stroke="var(--ko)" stroke-width="5" stroke-linecap="round"/><g transform="rotate(-12 160 135)"><rect x="96" y="112" width="130" height="50" rx="25" fill="#c9ccd6" stroke="#8e94a6" stroke-width="4"/><circle cx="122" cy="137" r="18" fill="#e6e8ee" stroke="#8e94a6" stroke-width="4"/><rect x="200" y="122" width="44" height="30" rx="6" fill="#c9ccd6" stroke="#8e94a6" stroke-width="4"/></g><path d="M250 70q14 14 0 28M264 60q24 24 0 48" fill="none" stroke="var(--ball)" stroke-width="5" stroke-linecap="round"/>`),
+ jersey:(n,c)=>W(`<circle cx="150" cy="112" r="94" fill="${c}" opacity=".25"/><path d="M102 30h28q20 22 40 0h28l8 40q-4 14-18 18v112H112V88q-14-4-18-18z" fill="${c}" stroke="var(--ink)" stroke-opacity=".25" stroke-width="3"/><path d="M130 30q20 30 40 0" fill="none" stroke="var(--card)" stroke-width="6"/><path d="M112 88v112M188 88v112" stroke="var(--card)" stroke-width="5" opacity=".7"/><text x="150" y="${n.length>2?162:168}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${n.length>2?54:72}" fill="var(--card)" stroke="var(--ink)" stroke-opacity=".2" stroke-width="2">${esc(n)}</text>`),
+ trophy:()=>W(`<circle cx="150" cy="100" r="86" fill="var(--sky)" opacity=".35"/>${sparks([[64,58,10],[238,48,8],[246,140,6],[54,150,6]])}<path d="M108 40h84v20q0 52-42 62-42-10-42-62z" fill="var(--gold)" stroke="#c99a3c" stroke-width="3"/><path d="M108 52H86q0 34 30 40M192 52h22q0 34-30 40" fill="none" stroke="#c99a3c" stroke-width="7" stroke-linecap="round"/><rect x="142" y="120" width="16" height="30" fill="#e3b257"/><rect x="114" y="150" width="72" height="16" rx="4" fill="#c99a3c"/><rect x="104" y="166" width="92" height="22" rx="5" fill="var(--board)"/>${ballG(150,64,16)}<ellipse cx="124" cy="62" rx="6" ry="16" fill="#fff" opacity=".35"/>`),
+ medal:(t,m)=>{const col=m==="argent"?"#cfd6de":"var(--gold)",st=m==="argent"?"#98a2ae":"#c99a3c";return W(`<circle cx="150" cy="112" r="92" fill="var(--rose)" opacity=".3"/><path d="M112 20l22 76h32l22-76h-26l-12 44-12-44z" fill="var(--sky)"/><path d="M134 20l16 60 16-60" fill="var(--ko)" opacity=".75"/><circle cx="150" cy="140" r="56" fill="${col}" stroke="${st}" stroke-width="5"/><circle cx="150" cy="140" r="44" fill="none" stroke="${st}" stroke-width="2" stroke-dasharray="3 5"/><text x="150" y="${t.length>4?149:154}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${t.length>4?22:36}" fill="var(--board)" opacity=".85">${esc(t)}</text>${sparks([[64,70,8],[240,90,7]])}`)},
+ peach:()=>W(`<rect x="0" y="0" width="300" height="230" fill="var(--soft)"/>${floor}<rect x="20" y="40" width="260" height="14" rx="3" fill="#b98a5a"/>${[0,1,2,3,4,5,6,7,8,9].map(i=>`<rect x="${28+i*26}" y="54" width="7" height="44" fill="#c9a074"/>`).join("")}<rect x="20" y="96" width="260" height="10" rx="3" fill="#b98a5a"/><path d="M118 104h64l-10 52h-44z" fill="#d9a35f" stroke="#a8743d" stroke-width="3"/>${[0,1,2].map(i=>`<path d="M${120+i*1.8} ${118+i*13}h${60-i*3.6}" stroke="#a8743d" stroke-width="2.5"/>`).join("")}<circle cx="138" cy="102" r="10" fill="#f3a06b"/><circle cx="160" cy="100" r="10" fill="#f6b27f"/>${ballG(222,140,22)}<text x="62" y="148" font-family="Fredoka" font-weight="700" font-size="30" fill="var(--ink)" opacity=".75">1891</text>`),
+ score:(a,b)=>W(`<circle cx="150" cy="110" r="96" fill="var(--sage)" opacity=".3"/><rect x="32" y="42" width="236" height="118" rx="20" fill="var(--board)"/><circle cx="56" cy="62" r="5" fill="#ffb36b"/><circle cx="244" cy="62" r="5" fill="#ffb36b"/><text x="150" y="${a.length>9?114:122}" text-anchor="middle" font-family="Fredoka" font-weight="700" font-size="${a.length>12?26:a.length>9?32:a.length>5?44:60}" fill="#ffb36b">${esc(a)}</text><text x="150" y="146" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="14" fill="#c9ccd6">${esc(b||"")}</text><rect x="70" y="160" width="12" height="40" fill="#9aa3b5"/><rect x="218" y="160" width="12" height="40" fill="#9aa3b5"/>${ballG(150,196,14)}`),
+};
+
+/* tableau tactique */
+const TAC={
+ pick:{p:[["O",150,170],["O",186,150],["X",150,150],["X",205,120]],a:["M186 150L162 158","M150 170Q200 175 225 120","M186 150Q170 100 150 70"],dash:[2]},
+ zone:{p:[["X",115,120],["X",185,120],["X",90,70],["X",150,62],["X",210,70]],a:[],box:true},
+ fast:{p:[["O",150,60],["O",70,110],["O",230,110],["X",150,190]],a:["M150 60L150 190","M70 110Q60 170 105 205","M230 110Q240 170 195 205"],dash:[]},
+ triangle:{p:[["O",60,80],["O",110,40],["O",96,150],["O",210,140],["O",150,190]],a:[],tri:true},
+ back:{p:[["O",230,120],["X",215,135],["O",150,190]],a:["M230 120Q260 60 165 50","M150 190L170 60"],dash:[1]},
+ box:{p:[["X",150,90],["O",150,120]],a:["M150 120L150 96"],dash:[],ring:true},
+ man:{p:[["O",80,90],["X",95,80],["O",220,90],["X",205,80],["O",150,180],["X",150,160]],a:[],links:true},
+ press:{p:[["O",150,40],["X",130,58],["X",172,58],["X",80,120],["X",220,120]],a:["M130 58L145 45","M172 58L157 45"],dash:[]}
+};
+ART.tactic=(v)=>{const d=TAC[v]||TAC.man;const mk=([t,x,y])=>t==="O"?`<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="#ffb36b" stroke-width="4"/>`:`<path d="M${x-10} ${y-10}l20 20M${x+10} ${y-10}l-20 20" stroke="#9ccbb9" stroke-width="4.5" stroke-linecap="round"/>`;
+ return W(`<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--chalk)"/></marker></defs><rect x="14" y="10" width="272" height="210" rx="18" fill="var(--board)"/><g fill="none" stroke="var(--chalk)" stroke-opacity=".28" stroke-width="2"><rect x="24" y="20" width="252" height="190" rx="6"/><rect x="112" y="20" width="76" height="70"/><circle cx="150" cy="90" r="22"/><path d="M40 20v30a112 112 0 0 0 220 0V20"/></g><circle cx="150" cy="34" r="8" fill="none" stroke="#e8743b" stroke-width="3"/>${d.box?`<path d="M115 120L185 120M90 70L150 62L210 70" stroke="#9ccbb9" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 5" fill="none"/>`:""}${d.tri?`<path d="M60 80L110 40L96 150Z" fill="#ffb36b" fill-opacity=".12" stroke="#ffb36b" stroke-opacity=".5" stroke-width="2"/>`:""}${d.links?`<g stroke="var(--chalk)" stroke-opacity=".4" stroke-dasharray="3 4" stroke-width="2"><path d="M80 90L95 80M220 90L205 80M150 180L150 160"/></g>`:""}${d.ring?`<circle cx="150" cy="90" r="28" fill="none" stroke="#9ccbb9" stroke-opacity=".5" stroke-width="2" stroke-dasharray="4 4"/>`:""}${d.a.map((p,i)=>`<path d="${p}" fill="none" stroke="var(--chalk)" stroke-width="2.5" ${d.dash&&d.dash.includes(i)?'stroke-dasharray="6 6"':""} marker-end="url(#ah)"/>`).join("")}${d.p.map(mk).join("")}`)};
+
+/* empreintes de pas */
+const foot=(x,y,r,c)=>`<g transform="translate(${x} ${y}) rotate(${r})"><ellipse cx="0" cy="0" rx="9" ry="15" fill="${c}"/><ellipse cx="0" cy="20" rx="7" ry="7" fill="${c}"/></g>`;
+const STEPS={
+ euro:{f:[[90,180,-10],[120,130,25],[190,95,-20]],path:"M70 200Q100 150 120 130Q150 110 190 95",ball:[220,60]},
+ travel:{f:[[90,170,0],[130,140,0],[170,110,0],[210,80,0]],path:"",ball:[150,60],x:true},
+ layup:{f:[[100,175,10],[150,130,-5]],path:"M80 200Q140 150 190 70",ball:[200,58]},
+ spin:{f:[[150,150,0]],path:"M150 100a50 50 0 1 1 -48 36",ball:[220,80]},
+ cross:{f:[[110,180,-5],[190,180,5]],path:"M100 120L150 165L200 120",ball:[200,110]},
+ step:{f:[[160,110,0],[140,170,0]],path:"M160 100L140 170",ball:[110,70]}
+};
+ART.steps=(v)=>{const d=STEPS[v]||STEPS.euro;return W(`<circle cx="150" cy="115" r="96" fill="var(--sky)" opacity=".3"/>${floor}<defs><marker id="sh" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ball2)"/></marker></defs>${d.path?`<path d="${d.path}" fill="none" stroke="var(--ball2)" stroke-width="3.5" stroke-dasharray="7 7" stroke-linecap="round" marker-end="url(#sh)"/>`:""}${d.f.map(([x,y,r],i)=>foot(x,y,r,i%2?"var(--ink)":"var(--mute)")).join("")}${d.x?`<path d="M232 44l30 30M262 44l-30 30" stroke="var(--ko)" stroke-width="7" stroke-linecap="round"/>`:""}${ballG(d.ball[0],d.ball[1],18)}`)};
+
+/* demi-terrain (illustration ou zone cliquable) */
+const C={rim:[150,31.5]};
+const ZONES={
+ three:{d:"M0 0H300V280H0Z M18 0V59.8A135 135 0 0 0 282 59.8V0Z",fr:"evenodd",l:"zone à 3 points"},
+ two:{d:"M18 0V59.8A135 135 0 0 0 282 59.8V0Z",l:"zone à 2 points"},
+ key:{d:"M52 0H198V116H52Z",l:"raquette"},
+ nocharge:{d:"M125 31.5A25 25 0 0 0 175 31.5Z",l:"demi-cercle de non-charge"},
+ ft:{d:"M48 110H202V122H48Z",l:"ligne des lancers francs"},
+ corner:{d:"M0 0H18V59.8H0ZM282 0H300V59.8H282Z",l:"corner"},
+ center:{d:"M114 280A36 36 0 0 1 186 280Z",l:"cercle central"}
+};
+ART.court=(hl,interactive)=>{
+ const lines=`<g fill="none" stroke="var(--chalk)" stroke-width="3"><rect x="1.5" y="1.5" width="297" height="277"/><rect x="52" y="0" width="146" height="116"/><path d="M114 116a36 36 0 0 0 72 0"/><path d="M114 116a36 36 0 0 1 72 0" stroke-dasharray="6 6"/><path d="M18 0V59.8A135 135 0 0 0 282 59.8V0"/><path d="M125 31.5A25 25 0 0 0 175 31.5"/><path d="M114 280a36 36 0 0 1 72 0"/></g><rect x="120" y="22" width="60" height="4" fill="var(--chalk)"/><circle cx="150" cy="31.5" r="7" fill="none" stroke="#e8743b" stroke-width="3.5"/>`;
+ const zones=Object.entries(ZONES).map(([k,z])=>{const on=hl===k||(hl==="three"&&k==="corner");
+  if(interactive)return `<path class="zone" data-z="${k}" tabindex="0" role="button" aria-label="${z.l}" d="${z.d}" fill-rule="${z.fr||"nonzero"}" fill="transparent"/>`;
+  return on?`<path d="${z.d}" fill-rule="${z.fr||"nonzero"}" fill="var(--ball)" opacity=".55"/>`:"";}).join("");
+ return `<svg viewBox="-10 -10 320 300" role="img" aria-label="Demi-terrain de basket"><rect x="-10" y="-10" width="320" height="300" rx="16" fill="var(--wood)"/><rect x="0" y="0" width="300" height="280" fill="var(--wood2)" opacity=".35"/><path d="M52 0H198V116H52Z" fill="var(--sage)" opacity=".55"/><path d="M114 280A36 36 0 0 1 186 280Z" fill="var(--sage)" opacity=".55"/>${interactive?lines+zones:zones+lines}</svg>`;
+};
+const art=(i)=>{const [k,...a]=i;return (ART[k]||ART.ball)(...a)};
+
+/* ---------- état du jeu ---------- */
+let seen=new Set(),game=[],idx=0,results=[],state={};let PSEUDO="";
+const FORM={url:'https://docs.google.com/forms/d/e/1FAIpQLSd81qdnuleL5a7eT_AateW3e9Ek84XImY9Bmeg0nK1H--HoiA/formResponse',pseudo:'entry.2059914335',score:'entry.1446421499',detail:'entry.680858158'};
+async function sendResults(n){
+ const body=new URLSearchParams();
+ body.set(FORM.pseudo,PSEUDO||'(anonyme)');
+ body.set(FORM.score,n+'/'+results.length);
+ body.set(FORM.detail,results.map((r,k)=>`${k+1}. ${r.ok?'Juste':'Faux'} | ${r.q.q} | Réponse donnée : ${r.yours}`).join('\n'));
+ const m=$("#sendmsg");
+ try{await fetch(FORM.url,{method:'POST',mode:'no-cors',body});m.textContent="Tes résultats ont bien été envoyés."}
+ catch(e){m.textContent="L’envoi des résultats a échoué (connexion ?). Ton score reste affiché ici."}
+}
+const catChips=Object.values(CATS).map(c=>`<span class="chip"><span class="dot" style="background:${c.c}"></span>${c.l}</span>`).join("");
+$("#catchips").innerHTML=catChips;
+$("#heroart").innerHTML=ART.hoop();
+
+function pick(){
+ let pool=Q.map((q,i)=>i).filter(i=>!seen.has(i));
+ if(pool.length<10){seen.clear();pool=Q.map((q,i)=>i)}
+ const chosen=[];
+ for(const c of Object.keys(CATS)){chosen.push(...shuffle(pool.filter(i=>Q[i].c===c)).slice(0,2))}
+ chosen.push(...shuffle(pool.filter(i=>!chosen.includes(i))).slice(0,10-chosen.length));
+ chosen.forEach(i=>seen.add(i));
+ return shuffle(chosen);
+}
+function start(){game=pick();idx=0;results=[];show("quiz");render()}
+function show(id){for(const s of ["start","quiz","end"])$("#"+s).classList.toggle("hidden",s!==id);window.scrollTo({top:0,behavior:"smooth"})}
+
+function progress(){
+ $("#prog").innerHTML=game.map((_,i)=>`<i class="${i<results.length?(results[i].ok?"ok":"ko"):i===idx?"cur":""}"></i>`).join("");
+ $("#count").textContent=`Question ${idx+1} / ${game.length}`;
+}
+
+function render(){
+ const q=Q[game[idx]];state={q,sel:[],done:false};
+ progress();
+ const cat=CATS[q.c];
+ $("#meta").innerHTML=`<span class="chip"><span class="dot" style="background:${cat.c}"></span>${cat.l}</span><span class="chip">${TYPES[q.t]}</span>`;
+ $("#qtext").innerHTML=fr(q.q);
+ $("#fb").innerHTML="";
+ const A=$("#answer");
+ if(q.t==="zone"){
+  $("#qart").innerHTML=ART.court(null,true);
+  A.innerHTML=`<p class="hint">Touche directement le terrain, puis valide.</p><p id="zsel" class="hint" style="font-weight:800;color:var(--ink)"></p>`;
+  $("#qart").querySelectorAll(".zone").forEach(z=>{
+   const f=()=>{if(state.done)return;$("#qart").querySelectorAll(".zone").forEach(o=>o.setAttribute("fill","transparent"));z.setAttribute("fill","color-mix(in srgb, var(--ball) 55%, transparent)");state.sel=[z.dataset.z];$("#zsel").textContent="Ta sélection : "+ZONES[z.dataset.z].l;updBtn()};
+   z.addEventListener("click",f);z.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();f()}});
+  });
+ } else $("#qart").innerHTML=art(q.i);
+
+ if(q.t==="qcm"||q.t==="multi"){
+  state.order=shuffle(q.o.map((_,i)=>i));
+  A.innerHTML=`<div class="opts">${state.order.map((oi,k)=>`<button class="opt" data-i="${oi}"><span class="k">${q.t==="multi"?"":"ABCDE"[k]}</span><span>${fr(q.o[oi])}</span></button>`).join("")}</div>`;
+  A.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
+   if(state.done)return;const i=+b.dataset.i;
+   if(q.t==="qcm"){state.sel=[i];A.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o===b))}
+   else{state.sel=state.sel.includes(i)?state.sel.filter(x=>x!==i):[...state.sel,i];b.classList.toggle("sel");b.querySelector(".k").textContent=b.classList.contains("sel")?"✓":""}
+   updBtn();
+  }));
+ }
+ if(q.t==="vf"){
+  A.innerHTML=`<div class="opts vf"><button class="opt" data-v="1">Vrai</button><button class="opt" data-v="0">Faux</button></div>`;
+  A.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{if(state.done)return;state.sel=[b.dataset.v==="1"];A.querySelectorAll(".opt").forEach(o=>o.classList.toggle("sel",o===b));updBtn()}));
+ }
+ if(q.t==="num"){
+  A.innerHTML=`<div class="numrow"><input id="num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ta réponse" aria-label="Ta réponse"><span class="u">${esc(q.u||"")}</span></div>`;
+  const inp=$("#num");inp.addEventListener("input",()=>{state.sel=inp.value.trim()?[inp.value]:[];updBtn()});
+  inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&state.sel.length&&!state.done)validate()});
+  setTimeout(()=>inp.isConnected&&inp.focus({preventScroll:true}),50);
+ }
+ if(q.t==="ordre"){
+  state.order=shuffle(q.o.map((_,i)=>i));
+  A.innerHTML=`<div class="seq" id="seq"></div><div class="opts">${state.order.map(oi=>`<button class="opt" data-i="${oi}"><span class="k"></span><span>${fr(q.o[oi])}</span></button>`).join("")}</div>`;
+  const drawSeq=()=>{$("#seq").innerHTML=state.sel.length?state.sel.map((i,k)=>`<b>${k+1}</b>`).join("")+`<span class="ph">${state.sel.length}/${q.o.length} placés</span>`:`<span class="ph">Touche les propositions dans l’ordre, du premier au dernier. Retouche pour retirer.</span>`;
+   A.querySelectorAll(".opt").forEach(o=>{const p=state.sel.indexOf(+o.dataset.i);o.classList.toggle("sel",p>=0);o.querySelector(".k").textContent=p>=0?p+1:""})};
+  A.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{if(state.done)return;const i=+b.dataset.i;state.sel=state.sel.includes(i)?state.sel.filter(x=>x!==i):[...state.sel,i];drawSeq();updBtn()}));
+  drawSeq();
+ }
+ $("#actions").innerHTML=`<button class="btn" id="val" disabled>Valider</button>`;
+ $("#val").addEventListener("click",validate);
+}
+function updBtn(){const q=state.q,b=$("#val");if(!b)return;b.disabled=q.t==="ordre"?state.sel.length!==q.o.length:!state.sel.length}
+
+function validate(){
+ const q=state.q;state.done=true;let ok=false,good="",yours="";
+ const A=$("#answer");
+ if(q.t==="qcm"){ok=state.sel[0]===q.a;good=q.o[q.a];yours=q.o[state.sel[0]];
+  A.querySelectorAll(".opt").forEach(o=>{const i=+o.dataset.i;o.disabled=true;if(i===q.a)o.classList.add("right");else if(state.sel.includes(i))o.classList.add("wrong")})}
+ if(q.t==="multi"){const s=[...state.sel].sort().join(),g=[...q.a].sort().join();ok=s===g;good=q.a.map(i=>q.o[i]).join(", ");yours=state.sel.map(i=>q.o[i]).join(", ");
+  A.querySelectorAll(".opt").forEach(o=>{const i=+o.dataset.i;o.disabled=true;o.classList.remove("sel");if(q.a.includes(i)){o.classList.add("right");o.querySelector(".k").textContent="✓"}else if(state.sel.includes(i)){o.classList.add("wrong");o.querySelector(".k").textContent="✗"}})}
+ if(q.t==="vf"){ok=state.sel[0]===q.a;good=q.a?"Vrai":"Faux";yours=state.sel[0]?"Vrai":"Faux";
+  A.querySelectorAll(".opt").forEach(o=>{const v=o.dataset.v==="1";o.disabled=true;o.classList.remove("sel");if(v===q.a)o.classList.add("right");else if(v===state.sel[0])o.classList.add("wrong")})}
+ if(q.t==="num"){const v=parseFloat(String(state.sel[0]).replace(",",".").replace(/\s/g,""));ok=!isNaN(v)&&Math.abs(v-q.a)<=(q.tol||0);good=`${q.a} ${q.u||""}`.trim();yours=state.sel[0];
+  const inp=$("#num");inp.disabled=true;inp.style.borderColor=ok?"var(--ok)":"var(--ko)";inp.style.background=ok?"var(--okbg)":"var(--kobg)"}
+ if(q.t==="ordre"){ok=state.sel.every((v,k)=>v===k);good=q.o.map((o,k)=>`${k+1}. ${o}`).join(" · ");yours=state.sel.map(i=>q.o[i]).join(" → ");
+  A.querySelectorAll(".opt").forEach(o=>{const i=+o.dataset.i;o.disabled=true;o.classList.remove("sel");const p=state.sel.indexOf(i);o.classList.add(p===i?"right":"wrong");o.querySelector(".k").textContent=i+1})}
+ if(q.t==="zone"){ok=q.a.includes(state.sel[0]);good=q.a.map(z=>ZONES[z].l).join(" ou ");yours=ZONES[state.sel[0]].l;
+  $("#qart").querySelectorAll(".zone").forEach(z=>{const k=z.dataset.z;z.style.cursor="default";if(q.a.includes(k))z.setAttribute("fill","color-mix(in srgb, #4fae84 60%, transparent)");else if(k===state.sel[0])z.setAttribute("fill","color-mix(in srgb, #e06b74 60%, transparent)");else z.setAttribute("fill","transparent")})}
+ results.push({q,ok,good,yours});
+ progress();$("#count").textContent=`Question ${idx+1} / ${game.length}`;
+ const streak=(()=>{let s=0;for(let i=results.length-1;i>=0&&results[i].ok;i--)s++;return s})();
+ const cheers=["Bien joué !","Panier !","Swish !","Dans le mille !","Bonne lecture !"],oops=["Raté…","Air ball…","Presque…","Pas cette fois…"];
+ const head=ok?cheers[Math.floor(Math.random()*cheers.length)]+(streak>=3?` ${streak} d’affilée !`:""):oops[Math.floor(Math.random()*oops.length)];
+ $("#fb").innerHTML=`<div class="fb ${ok?"ok":"ko"}"><h3>${ok?ICON_OK:ICON_KO}${fr(head)}</h3>${ok?"":`<p class="ans">Bonne réponse : ${fr(good)}</p>`}<p>${fr(q.e)}</p></div>`;
+ const last=idx===game.length-1;
+ $("#actions").innerHTML=`<button class="btn" id="next">${last?"Voir mon résultat":"Question suivante"}</button>`;
+ $("#next").addEventListener("click",()=>{if(last)end();else{idx++;render();window.scrollTo({top:0,behavior:"smooth"})}});
+ setTimeout(()=>{$("#fb")?.scrollIntoView({behavior:"smooth",block:"nearest"});$("#next")?.focus({preventScroll:true})},60);
+}
+
+function end(){
+ show("end");const n=results.filter(r=>r.ok).length,tot=results.length,pct=n/tot;
+ const R=88,L=2*Math.PI*R;
+ $("#ring").innerHTML=`<svg viewBox="0 0 220 220"><circle cx="110" cy="110" r="${R}" fill="none" stroke="var(--line)" stroke-width="22"/><circle cx="110" cy="110" r="${R}" fill="none" stroke="${pct>=.7?"#4fae84":pct>=.4?"#f29e5c":"#e06b74"}" stroke-width="22" stroke-linecap="round" stroke-dasharray="${L}" stroke-dashoffset="${L}" transform="rotate(-90 110 110)" id="arc" style="transition:stroke-dashoffset 1s ease"/></svg><div class="n"><div><b>${n}/${tot}</b><span>bonnes réponses</span></div></div>`;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{const a=$("#arc");if(a)a.style.strokeDashoffset=L*(1-pct)}));
+ const tiers=[[10,"Hall of Fame","Un sans-faute. Tu peux postuler comme consultant TV."],[8,"Niveau All-Star","Excellente partie, il ne manque presque rien."],[6,"Titulaire solide","De bonnes bases, quelques détails à revoir."],[4,"Sixième homme","Des éclairs de génie, à confirmer à la prochaine partie."],[0,"Retour à l’entraînement","Pas grave : chaque partie pioche de nouvelles questions, de quoi progresser vite."]];
+ const t=tiers.find(x=>n>=x[0]);
+ $("#endtitle").textContent=t[1];$("#endmsg").innerHTML=fr(t[2]);
+ $("#bars").innerHTML=Object.entries(CATS).map(([k,c])=>{const rs=results.filter(r=>r.q.c===k);if(!rs.length)return"";const g=rs.filter(r=>r.ok).length;
+  return `<div class="bar"><span>${c.l}</span><span class="t"><i style="width:0;background:${c.c}" data-w="${g/rs.length*100}"></i></span><span class="v">${g}/${rs.length}</span></div>`}).join("");
+ requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll(".bar i").forEach(i=>i.style.width=i.dataset.w+"%")));
+ $("#sendmsg").textContent="";
+ sendResults(n);
+ $("#recap").innerHTML=results.map((r,k)=>`<li><span class="ic" style="background:${r.ok?"#4fae84":"#e06b74"}">${k+1}</span><div><div class="q">${fr(r.q.q)}</div><div class="a">${r.ok?"Bonne réponse : "+fr(r.good):"Ta réponse : "+fr(r.yours)+" · Bonne réponse : "+fr(r.good)}</div></div></li>`).join("");
+}
+
+document.addEventListener("keydown",e=>{
+ if($("#quiz").classList.contains("hidden")||state.done||!state.q||e.target.tagName==="INPUT")return;
+ const k=e.key.toUpperCase(),opts=[...document.querySelectorAll("#answer .opt")];
+ const n="ABCDE".indexOf(k)>=0?"ABCDE".indexOf(k):"12345".indexOf(e.key);
+ if(n>=0&&opts[n]){opts[n].click()}
+ else if(e.key==="Enter"){const b=$("#val");if(b&&!b.disabled){e.preventDefault();validate()}}
+});
+$("#go").addEventListener("click",()=>{PSEUDO=($("#pseudo").value||"").trim();start()});
+$("#again").addEventListener("click",start);
+}
+</script>
+</body>
+</html>
